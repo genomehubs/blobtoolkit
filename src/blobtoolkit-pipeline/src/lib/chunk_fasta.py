@@ -23,7 +23,7 @@ import shlex
 import sys
 from collections import Counter
 from collections import defaultdict
-from itertools import groupby
+from itertools import dropwhile, groupby
 from subprocess import PIPE
 from subprocess import Popen
 
@@ -56,7 +56,9 @@ def chunk_fasta(
     seq = ""
     segment = chunk + overlap
     with Popen(shlex.split(cmd), encoding="utf-8", stdout=PIPE, bufsize=4096) as proc:
-        faiter = (x[1] for x in groupby(proc.stdout, lambda line: line[0] == ">"))
+        # Skip any lines before the first header (e.g. ';' comment lines).
+        groups = groupby(proc.stdout, lambda line: line[0] == ">")
+        faiter = (x[1] for x in dropwhile(lambda g: not g[0], groups))
         for header in faiter:
             title = header.__next__()[1:].strip().split()[0]
             seq = "".join(map(lambda s: s.strip(), faiter.__next__()))
