@@ -18,7 +18,7 @@ import io
 import os
 import pathlib
 import sys
-from itertools import groupby
+from itertools import dropwhile, groupby
 from subprocess import PIPE
 from subprocess import Popen
 
@@ -72,11 +72,16 @@ def stream_fasta(filename):
     else:
         cmd = ["cat", filename]
     with Popen(cmd, stdout=PIPE, encoding="utf-8", bufsize=4096) as proc:
-        faiter = (x[1] for x in groupby(proc.stdout, lambda line: line[0] == ">"))
+        # Skip any lines before the first header (e.g. ';' comment lines).
+        groups = groupby(proc.stdout, lambda line: line[0] == ">")
+        faiter = (x[1] for x in dropwhile(lambda g: not g[0], groups))
         for header in faiter:
             seq_id = header.__next__().split()[0].replace(">", "")
             seq_str = "".join(map(lambda s: s.strip(), faiter.__next__()))
             yield seq_id, seq_str
+        # gzip exits 1 on an error such as a truncated file (2 is only a warning).
+        if proc.wait() == 1:
+            raise RuntimeError("could not read %s (%s failed)" % (filename, cmd[0]))
 
 
 def load_yaml(filename):
