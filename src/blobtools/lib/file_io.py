@@ -79,6 +79,9 @@ def stream_fasta(filename):
             seq_id = header.__next__().split()[0].replace(">", "")
             seq_str = "".join(map(lambda s: s.strip(), faiter.__next__()))
             yield seq_id, seq_str
+        # gzip exits 1 on an error such as a truncated file (2 is only a warning).
+        if proc.wait() == 1:
+            raise RuntimeError("could not read %s (%s failed)" % (filename, cmd[0]))
 
 
 def load_yaml(filename):

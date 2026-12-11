@@ -88,6 +88,11 @@ def chunk_fasta(
                     "end": seq_length,
                     "length": seq_length,
                 }
+        # gzip exits 1 on an error such as a truncated file (2 is only a warning).
+        if proc.wait() == 1:
+            raise RuntimeError(
+                "could not read %s (%s failed)" % (fastafile, cmd.split()[0])
+            )
 
 
 def check_for_unmasked_bases(seq, min_unmasked=20):
