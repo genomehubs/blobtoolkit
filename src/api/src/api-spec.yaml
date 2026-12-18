@@ -238,15 +238,36 @@ paths:
     get:
       tags:
         - Search
-      description: Returns tree of all publicly available Eukaryotic genome assemblies
+      description: >-
+        Returns the targets tree one taxon at a time. Without parameters the root
+        is returned. With node, the taxon with that id is returned. With term, the
+        ancestors of every taxon or assembly with that name are returned, with the
+        expanded nodes and matched target ids. Each returned taxon lists summaries
+        of its direct children in d; children that are taxa can be requested by node.
       operationId: getSearchTreeTargets
+      parameters:
+        - name: node
+          in: query
+          description: Id of the taxon to return. Ignored when term is given.
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+        - name: term
+          in: query
+          description: Name of a taxon or assembly to locate in the tree.
+          required: false
+          schema:
+            type: string
       responses:
         200:
-          description: A tree object
+          description: A tree node, or term result with nodes, expand and targets
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Tree"
+        404:
+          description: targets.json is not available, or the node is not a taxon
       x-eov-operation-handler: routes/search
   /search/tree/available:
     get:
@@ -284,19 +305,60 @@ paths:
     get:
       tags:
         - Search
-      description: Returns an array of datasets matching a search term
+      description: >-
+        Returns datasets matching a search term. Without page or size the response
+        is an array of all matches. With page or size the response is a paged object.
+        Results are sorted by id unless sort is given. sort and filter use table column
+        ids, so the table can page, sort and filter on the server. display=ids returns
+        the matching ids only, and display=csv returns the matching rows as CSV for the
+        given columns. Both apply filter and sort.
       operationId: getSearchByTerm
+      parameters:
+        - $ref: "#/components/parameters/termParam"
+        - $ref: "#/components/parameters/pageParam"
+        - $ref: "#/components/parameters/sizeParam"
+        - $ref: "#/components/parameters/sortParam"
+        - $ref: "#/components/parameters/orderParam"
+        - $ref: "#/components/parameters/filterParam"
+        - $ref: "#/components/parameters/columnsParam"
+      responses:
+        200:
+          description: An array of Datasets, or a paged object when page or size is given
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items:
+                      $ref: "#/components/schemas/Dataset"
+                  - $ref: "#/components/schemas/PagedDatasets"
+      x-eov-operation-handler: routes/search
+  /search/{term}/columns:
+    get:
+      tags:
+        - Search
+      description: >-
+        Returns the hit taxa and BUSCO lineages across every dataset matching a search term,
+        for the dataset table column pickers.
+      operationId: getSearchColumns
       parameters:
         - $ref: "#/components/parameters/termParam"
       responses:
         200:
-          description: An array of Datasets
+          description: Hit taxa and BUSCO lineages
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Dataset"
+                type: object
+                properties:
+                  hitTaxa:
+                    type: array
+                    items:
+                      type: string
+                  buscoLineages:
+                    type: array
+                    items:
+                      type: string
       x-eov-operation-handler: routes/search
   /search/reload/{key}:
     get:
@@ -306,6 +368,7 @@ paths:
       operationId: getSearchReload
       parameters:
         - $ref: "#/components/parameters/reloadKeyParam"
+        - $ref: "#/components/parameters/modeParam"
       responses:
         200:
           description: Request status
@@ -332,6 +395,20 @@ paths:
       x-eov-operation-handler: routes/summary
 components:
   schemas:
+    PagedDatasets:
+      type: object
+      properties:
+        total:
+          type: integer
+          description: Total number of matches before paging
+        page:
+          type: integer
+        size:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/Dataset"
     Dataset:
       type: object
       properties:
@@ -687,3 +764,80 @@ components:
       required: true
       schema:
         type: string
+    pageParam:
+      name: page
+      in: query
+      description: Page number, starting at 1. Paging applies only when page or size is given.
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+    sizeParam:
+      name: size
+      in: query
+      description: Results per page. Default 20, maximum 500. Paging applies only when page or size is given.
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+    sortParam:
+      name: sort
+      in: query
+      description: >-
+        Table column id to sort by, e.g. taxon, accession, gc, ratio, reads, -hits-count,
+        Mammalia-hits-n50 or -busco-string. Records without a value sort last. Unknown ids are ignored.
+      required: false
+      schema:
+        type: string
+        maxLength: 200
+    filterParam:
+      name: filter
+      in: query
+      description: >-
+        Prefix filters by table column id, written as filter[columnId]=prefix. Matching ignores
+        case and thousands separators. Several filters must all match. Unknown ids and empty values are ignored.
+      required: false
+      style: deepObject
+      explode: true
+      schema:
+        type: object
+        additionalProperties:
+          type: string
+          maxLength: 200
+    columnsParam:
+      name: columns
+      in: query
+      description: >-
+        Comma-separated table column ids for display=csv. The CSV header is the column ids.
+        Defaults to id, taxon and accession.
+      required: false
+      schema:
+        type: string
+        maxLength: 2000
+    orderParam:
+      name: order
+      in: query
+      description: Sort direction, used with sort. Default asc.
+      required: false
+      schema:
+        type: string
+        enum:
+          - asc
+          - desc
+        default: asc
+    modeParam:
+      name: mode
+      in: query
+      description: >-
+        Search index update mode. fast reuses search.json when its schema is current.
+        mtime also regenerates a record when meta.json is newer than search.json.
+        force regenerates every record. live regenerates every record and refreshes
+        taxonomy from GoaT. Defaults to BTK_SEARCH_UPDATE_MODE, or fast.
+      required: false
+      schema:
+        type: string
+        enum:
+          - fast
+          - mtime
+          - force
+          - live
