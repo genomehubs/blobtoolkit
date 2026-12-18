@@ -13,7 +13,7 @@ if output=$(git status --porcelain) && [ ! -z "$output" ]; then
   exit 1
 fi
 
-LATEST_TAG=$(git describe --tags --abbrev=0 --match '[0-9]*')
+LATEST_TAG=$(git tag --merged HEAD --list '[0-9]*' --sort=-v:refname | head -n 1)
 NPM_UPDATE=0
 HOST_UPDATE=0
 PIPELINE_UPDATE=0
