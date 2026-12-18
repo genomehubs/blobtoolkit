@@ -1,4 +1,4 @@
 #!/usr/bin/env python3
 """blobtoolkit version."""
 
-__version__ = "blobtoolkit v4.5.4"
+__version__ = "blobtoolkit v4.6.0"

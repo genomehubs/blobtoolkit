@@ -24,7 +24,7 @@ def read(*names, **kwargs):
 
 setup(
     name="blobtoolkit-pipeline",  # Required
-    version="4.5.2",
+    version="4.6.0",
     description="blobtoolkit-pipeline",  # Optional
     long_description=read("README.md"),
     long_description_content_type="text/markdown",
