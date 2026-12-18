@@ -9,13 +9,18 @@ on:
         required: true
         type: string
 
+permissions:
+  contents: read
+
 jobs:
   package-python-pipeline:
     runs-on: ubuntu-latest
     if: inputs.platform == 'linux'
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-python@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ inputs.python-version }}
       - name: Install dependencies
@@ -36,7 +41,7 @@ jobs:
             mv dist/blobtoolkit*.tar.gz artifacts/
           fi
           mv dist/*.whl artifacts/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pip-pipeline-linux-${{ inputs.python-version }}
           path: ./src/blobtoolkit-pipeline/artifacts/*
@@ -45,8 +50,10 @@ jobs:
     runs-on: macos-latest
     if: inputs.platform == 'macos'
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-python@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ inputs.python-version }}
       - name: Install dependencies
@@ -65,7 +72,7 @@ jobs:
           ls -l dist/
           mv dist/*.whl artifacts/
           ls -l artifacts/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pip-pipeline-macos-${{ inputs.python-version }}
           path: ./src/blobtoolkit-pipeline/artifacts/*

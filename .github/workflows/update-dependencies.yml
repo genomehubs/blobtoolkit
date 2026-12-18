@@ -3,6 +3,9 @@ name: update-dependencies
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   package-api:
     uses: ./.github/workflows/package-api.yml

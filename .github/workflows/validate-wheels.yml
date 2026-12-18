@@ -14,6 +14,9 @@ on:
                 type: string
                 default: '["3.12"]'
 
+permissions:
+  contents: read
+
 jobs:
     validate-macos-arm64:
         runs-on: macos-14 # macOS 14+ is arm64 (Apple Silicon)
@@ -21,12 +24,14 @@ jobs:
             matrix:
                 python-version: ${{ fromJSON(inputs.python-matrix) }}
         steps:
-            - uses: actions/checkout@v3
-            - uses: actions/setup-python@v4
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
               with:
                   python-version: ${{ matrix.python-version }}
             - name: Download built wheels
-              uses: actions/download-artifact@v4
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
               with:
                   path: ./wheels
                   pattern: pip-macos-*
@@ -133,12 +138,14 @@ jobs:
             matrix:
                 python-version: ${{ fromJSON(inputs.python-matrix) }}
         steps:
-            - uses: actions/checkout@v3
-            - uses: actions/setup-python@v4
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
               with:
                   python-version: ${{ matrix.python-version }}
             - name: Download built wheels
-              uses: actions/download-artifact@v4
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
               with:
                   path: ./wheels
                   pattern: pip-linux-*

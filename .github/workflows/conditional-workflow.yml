@@ -3,6 +3,9 @@ name: package-blobtoolkit
 on:
   push:
 
+permissions:
+  contents: read
+
 jobs:
   changes:
     uses: ./.github/workflows/changes.yml
@@ -182,8 +185,12 @@ jobs:
 
   create-github-release:
     needs:
+      - changes
       - package-api
       - package-ui
+      - package-host
+      - package-pipeline
+      - package-blobtools
       - release-blobtools
     if: |
       always() &&
@@ -199,4 +206,6 @@ jobs:
         needs.changes.outputs.is-blobtools-release == 'true'
       )
     secrets: inherit
+    permissions:
+      contents: write
     uses: ./.github/workflows/github-release.yml

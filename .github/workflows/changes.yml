@@ -27,6 +27,12 @@ on:
         value: ${{ jobs.detect-changes.outputs.docker }}
       all:
         value: ${{ jobs.detect-changes.outputs.all }}
+      host-version:
+        value: ${{ jobs.detect-changes.outputs.host-version }}
+      pipeline-version:
+        value: ${{ jobs.detect-changes.outputs.pipeline-version }}
+      blobtools-version:
+        value: ${{ jobs.detect-changes.outputs.blobtools-version }}
       is-api-release:
         value: ${{ jobs.is-release.outputs.api }}
       is-ui-release:
@@ -60,6 +66,9 @@ on:
       ui-tag:
         value: ${{ jobs.release-dependent.outputs.ui-tag }}
 
+permissions:
+  contents: read
+
 jobs:
   detect-changes:
     name: Detect changes
@@ -73,9 +82,14 @@ jobs:
       blobtools: ${{ steps.filter.outputs.blobtools }}
       docker: ${{ steps.filter.outputs.docker }}
       all: ${{ steps.filter.outputs.all }}
+      host-version: ${{ steps.versions.outputs.host-version }}
+      pipeline-version: ${{ steps.versions.outputs.pipeline-version }}
+      blobtools-version: ${{ steps.versions.outputs.blobtools-version }}
     steps:
-      - uses: actions/checkout@v3
-      - uses: dorny/paths-filter@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
           # base: develop
@@ -102,6 +116,12 @@ jobs:
               - 'src/docker/**'
             blobtoolkit:
               - 'src/**'
+
+      - id: versions
+        run: |
+          echo "host-version=$(grep -oP 'version="\K[^"]+' src/blobtoolkit-host/setup.py)" >> $GITHUB_OUTPUT
+          echo "pipeline-version=$(grep -oP 'version="\K[^"]+' src/blobtoolkit-pipeline/setup.py)" >> $GITHUB_OUTPUT
+          echo "blobtools-version=$(grep -oP 'version="\K[^"]+' setup.py)" >> $GITHUB_OUTPUT
 
   is-release:
     needs: detect-changes
