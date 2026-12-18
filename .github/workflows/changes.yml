@@ -6,7 +6,7 @@ env:
   DEFAULT_PLATFORM: '["linux"]'
   MATRIX_PLATFORM: '["linux", "macos"]'
   BASE_TAG: "genomehubs/blobtoolkit"
-  VERSION: 4.5.4
+
 
 on:
   workflow_call:
@@ -33,6 +33,10 @@ on:
         value: ${{ jobs.detect-changes.outputs.pipeline-version }}
       blobtools-version:
         value: ${{ jobs.detect-changes.outputs.blobtools-version }}
+      api-version:
+        value: ${{ jobs.detect-changes.outputs.api-version }}
+      ui-version:
+        value: ${{ jobs.detect-changes.outputs.ui-version }}
       is-api-release:
         value: ${{ jobs.is-release.outputs.api }}
       is-ui-release:
@@ -85,6 +89,8 @@ jobs:
       host-version: ${{ steps.versions.outputs.host-version }}
       pipeline-version: ${{ steps.versions.outputs.pipeline-version }}
       blobtools-version: ${{ steps.versions.outputs.blobtools-version }}
+      api-version: ${{ steps.versions.outputs.api-version }}
+      ui-version: ${{ steps.versions.outputs.ui-version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -119,9 +125,11 @@ jobs:
 
       - id: versions
         run: |
-          echo "host-version=$(grep -oP 'version="\K[^"]+' src/blobtoolkit-host/setup.py)" >> $GITHUB_OUTPUT
-          echo "pipeline-version=$(grep -oP 'version="\K[^"]+' src/blobtoolkit-pipeline/setup.py)" >> $GITHUB_OUTPUT
-          echo "blobtools-version=$(grep -oP 'version="\K[^"]+' setup.py)" >> $GITHUB_OUTPUT
+          echo "api-version=$(jq -r .api release-versions.json)" >> $GITHUB_OUTPUT
+          echo "ui-version=$(jq -r .ui release-versions.json)" >> $GITHUB_OUTPUT
+          echo "host-version=$(jq -r .host release-versions.json)" >> $GITHUB_OUTPUT
+          echo "pipeline-version=$(jq -r .pipeline release-versions.json)" >> $GITHUB_OUTPUT
+          echo "blobtools-version=$(jq -r .blobtools release-versions.json)" >> $GITHUB_OUTPUT
 
   is-release:
     needs: detect-changes
@@ -212,22 +220,26 @@ jobs:
             echo "matrix=${DEFAULT_PYTHON}" >> $GITHUB_OUTPUT
           fi
       - id: docker-tags
+        env:
+          BLOBTOOLS_VERSION: ${{ needs.detect-changes.outputs.blobtools-version }}
+          API_VERSION: ${{ needs.detect-changes.outputs.api-version }}
+          UI_VERSION: ${{ needs.detect-changes.outputs.ui-version }}
         run: |
-          echo "container-version=${VERSION}" >> $GITHUB_OUTPUT
+          echo "container-version=${BLOBTOOLS_VERSION}" >> $GITHUB_OUTPUT
           if ${{ needs.is-release.outputs.blobtools == 'true' }}; then
-            echo "blobtoolkit-tag=${BASE_TAG}:${VERSION},${BASE_TAG}:latest" >> $GITHUB_OUTPUT
-            echo "blobtools-tag=${BASE_TAG}-blobtools:${VERSION},${BASE_TAG}-blobtools:latest" >> $GITHUB_OUTPUT
+            echo "blobtoolkit-tag=${BASE_TAG}:${BLOBTOOLS_VERSION},${BASE_TAG}:latest" >> $GITHUB_OUTPUT
+            echo "blobtools-tag=${BASE_TAG}-blobtools:${BLOBTOOLS_VERSION},${BASE_TAG}-blobtools:latest" >> $GITHUB_OUTPUT
           else
             echo "blobtoolkit-tag=${BASE_TAG}:develop" >> $GITHUB_OUTPUT
             echo "blobtools-tag=${BASE_TAG}-blobtools:develop" >> $GITHUB_OUTPUT
           fi
           if ${{ needs.is-release.outputs.api == 'true' }}; then
-            echo "api-tag=${BASE_TAG}-api:${VERSION},${BASE_TAG}-blobtools:latest" >> $GITHUB_OUTPUT
+            echo "api-tag=${BASE_TAG}-api:${API_VERSION},${BASE_TAG}-blobtools:latest" >> $GITHUB_OUTPUT
           else
             echo "api-tag=${BASE_TAG}-api:develop" >> $GITHUB_OUTPUT
           fi
           if ${{ needs.is-release.outputs.ui == 'true' }}; then
-            echo "ui-tag=${BASE_TAG}-viewer:${VERSION},${BASE_TAG}-viewer:latest" >> $GITHUB_OUTPUT
+            echo "ui-tag=${BASE_TAG}-viewer:${UI_VERSION},${BASE_TAG}-viewer:latest" >> $GITHUB_OUTPUT
           else
             echo "ui-tag=${BASE_TAG}-viewer:develop" >> $GITHUB_OUTPUT
           fi

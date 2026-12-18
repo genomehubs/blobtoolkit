@@ -34,4 +34,3 @@ cd -
 NEW_VERSION=$(grep '"version":' src/viewer/package.json | head -n 1 | cut -d'"' -f 4)
 
 git commit -a -m "bump UI/API version: ${CURRENT_VERSION} → ${NEW_VERSION}"
-git tag -a $NEW_VERSION -m "Bump version: ${CURRENT_VERSION} → ${NEW_VERSION}"

@@ -13,7 +13,7 @@ if output=$(git status --porcelain) && [ ! -z "$output" ]; then
   exit 1
 fi
 
-LATEST_TAG=$(grep current_version .prebumpversion.cfg | head -n 1 | cut -d' ' -f 3)
+LATEST_TAG=$(git describe --tags --abbrev=0 --match '[0-9]*')
 NPM_UPDATE=0
 HOST_UPDATE=0
 PIPELINE_UPDATE=0
@@ -96,6 +96,34 @@ if [ "$BLOBTOOLS_UPDATE" == 1 ]; then
   ./bump_full_version.sh $LEVEL $VERSION $NPM_UPDATE
 elif [ "$NPM_UPDATE" == 1 ]; then
   ./bump_npm_version.sh $LEVEL
+fi
+
+# Record the component versions in the repo so the release workflow can read them
+# rather than re-deriving them. Committed on the bump commit, then tagged once.
+if [ "$BLOBTOOLS_UPDATE" == 1 ] || [ "$NPM_UPDATE" == 1 ]; then
+  API_VERSION=$(grep '"version":' src/api/package.json | head -n 1 | cut -d'"' -f 4)
+  UI_VERSION=$(grep '"version":' src/viewer/package.json | head -n 1 | cut -d'"' -f 4)
+  HOST_VERSION=$(grep current_version .hostbumpversion.cfg | head -n 1 | cut -d' ' -f 3)
+  PIPELINE_VERSION=$(grep current_version .pipelinebumpversion.cfg | head -n 1 | cut -d' ' -f 3)
+  BLOBTOOLS_VERSION=$(grep current_version .prebumpversion.cfg | head -n 1 | cut -d' ' -f 3)
+  if [ "$BLOBTOOLS_UPDATE" == 1 ]; then
+    RELEASE_VERSION=$BLOBTOOLS_VERSION
+  else
+    RELEASE_VERSION=$UI_VERSION
+  fi
+  cat > release-versions.json <<EOF
+{
+  "release": "${RELEASE_VERSION}",
+  "api": "${API_VERSION}",
+  "ui": "${UI_VERSION}",
+  "host": "${HOST_VERSION}",
+  "pipeline": "${PIPELINE_VERSION}",
+  "blobtools": "${BLOBTOOLS_VERSION}"
+}
+EOF
+  git add release-versions.json
+  git commit --amend --no-edit
+  git tag -a "$RELEASE_VERSION" -m "Release ${RELEASE_VERSION}"
 fi
 
 

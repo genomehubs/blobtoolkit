@@ -26,7 +26,7 @@ jobs:
     secrets: inherit
     uses: ./.github/workflows/build-api.yml
     with:
-      container-version: ${{ needs.changes.outputs.container-version }}
+      container-version: ${{ needs.changes.outputs.api-version }}
       docker-tags: ${{ needs.changes.outputs.api-tag }}
 
   package-ui:
@@ -46,7 +46,7 @@ jobs:
     secrets: inherit
     uses: ./.github/workflows/build-ui.yml
     with:
-      container-version: ${{ needs.changes.outputs.container-version }}
+      container-version: ${{ needs.changes.outputs.ui-version }}
       docker-tags: ${{ needs.changes.outputs.ui-tag }}
 
   package-host:
