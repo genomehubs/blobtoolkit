@@ -35,7 +35,7 @@ jobs:
           PY_VERSION=${PY_VERSION/./}
           PLATFORM=manylinux2014_x86_64
           python3 setup.py sdist bdist_wheel --python-tag py${PY_VERSION} --plat-name ${PLATFORM}
-          if [ "${{ inputs.python-version }}" == "3.9" ]; then
+          if [ "${{ inputs.python-version }}" == "3.12" ]; then
             pip3 install dist/blobtoolkit_pipeline-*-py${PY_VERSION}-none-${PLATFORM}.whl
             blobtoolkit-pipeline -v
             mv dist/blobtoolkit*.tar.gz artifacts/

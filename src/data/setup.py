@@ -69,7 +69,7 @@ setup(
         where="src",
         exclude=[],
     ),
-    python_requires=">=3.9, <=3.13",
+    python_requires=">=3.10, <=3.13",
     install_requires=[
         "docopt>=0.6.2",
     ],
